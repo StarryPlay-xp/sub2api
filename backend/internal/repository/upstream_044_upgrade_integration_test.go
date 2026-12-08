@@ -33,7 +33,8 @@ func TestUpstream044UpgradePreservesConfiguredState(t *testing.T) {
 	names, err := fs.Glob(migrations.FS, "*.sql")
 	require.NoError(t, err)
 	for _, name := range names {
-		if name == "251_group_force_openai_ultrafast.sql" || name == "251_group_usage_rollup_nonblocking_build.sql" ||
+		if name == "243_ollama_cloud_channel_monitor_provider.sql" ||
+			name == "251_group_force_openai_ultrafast.sql" || name == "251_group_usage_rollup_nonblocking_build.sql" ||
 			name == "252_channel_pricing_ultrafast_multiplier.sql" {
 			continue
 		}
