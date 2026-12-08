@@ -13,7 +13,9 @@ func (s *OpenAIGatewayService) doOpenAIUpstream(request *http.Request, proxyURL 
 	if routeErr != nil {
 		return nil, routeErr
 	}
-	request = request.WithContext(ctx)
+	// The caller checks this outbound request's GetBody after a failed attempt.
+	// Keep the request identity when attaching the route so that check sees the sent body.
+	*request = *request.WithContext(ctx)
 	if s.pluginManager != nil {
 		response, handled, err := s.pluginManager.RoundTripOpenAIOAuth(request.Context(), request, proxyURL, account)
 		if handled {
