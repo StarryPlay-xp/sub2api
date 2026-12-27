@@ -9,8 +9,7 @@ permissions:
 
 jobs:
   shell:
-    # The shell tests use macOS utilities and a simulated container CLI.
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v6
       - name: Check deployment scripts
