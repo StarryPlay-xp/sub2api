@@ -28,6 +28,11 @@ assert_missing() {
 }
 
 export FAKE_CONTAINER_STATE="${STATE_DIR}"
+# Only the Linux test harness needs BSD stat and plutil compatibility.
+# On macOS, exercise the native tools used by the deployment script.
+if [[ "$OSTYPE" == linux* ]]; then
+    export PATH="${TEST_DIR}/fixtures/linux-bin:${PATH}"
+fi
 export PATH="${TEST_DIR}/fixtures/bin:${PATH}"
 export SUB2API_ENV_FILE="${ENV_FILE}"
 

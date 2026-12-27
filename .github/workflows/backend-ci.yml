@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   shell:
-    runs-on: macos-15
+    # Apple container lifecycle checks use isolated CLI fixtures on Linux.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: Check deployment scripts

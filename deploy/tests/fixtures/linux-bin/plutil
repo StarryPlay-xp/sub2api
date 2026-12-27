@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Read the JSON emitted by the fake container CLI on Linux."""
+import json
+import sys
+
+if len(sys.argv) != 7 or sys.argv[1] != "-extract" or sys.argv[4:] != ["-o", "-", "-"]:
+    sys.exit("unsupported plutil arguments")
+
+value = json.load(sys.stdin)
+for part in sys.argv[2].split("."):
+    value = value[int(part) if isinstance(value, list) else part]
+
+if sys.argv[3] == "raw" and isinstance(value, str):
+    print(value)
+elif sys.argv[3] == "json":
+    print(json.dumps(value))
+else:
+    sys.exit("unsupported plutil output format")
