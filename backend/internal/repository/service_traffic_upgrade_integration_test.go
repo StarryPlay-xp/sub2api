@@ -13,12 +13,35 @@ import (
 	"github.com/Wei-Shaw/sub2api/migrations"
 	"github.com/stretchr/testify/require"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"golang.org/x/mod/semver"
 )
 
-// v0.3.0 contains exactly the candidate's migration set except 253–255. Build that
-// schema first, then verify the additive upgrade against administrator-edited
-// state, not only an empty database or an already-upgraded schema.
+// Track additions by full filename: the image and traffic migrations share prefixes.
+var migrationIntroducedAfter = map[string]string{
+	"253_service_traffic_peaks.sql":                  "v0.3.0",
+	"254_service_traffic_subjects.sql":               "v0.3.0",
+	"255_service_traffic_egress.sql":                 "v0.3.0",
+	"256_host_traffic_quota.sql":                     "v0.3.0",
+	"249_add_usage_logs_api_key_cost_index_notx.sql": "v0.4.2",
+	"250_openai_cache_write_ttl.sql":                 "v0.4.2",
+	"243_ollama_cloud_channel_monitor_provider.sql":  "v0.4.3",
+	"251_group_force_openai_ultrafast.sql":           "v0.4.3",
+	"251_group_usage_rollup_nonblocking_build.sql":   "v0.4.3",
+	"252_channel_pricing_ultrafast_multiplier.sql":   "v0.4.3",
+	"253_group_image_price_8k.sql":                   "v0.4.8",
+	"254_allow_8k_image_usage.sql":                   "v0.4.8",
+}
+
 func TestServiceTrafficUpgradePreservesConfiguredState(t *testing.T) {
+	checkConfiguredUpgrade(t, "v0.3.0", 303)
+}
+
+func TestUpstream049UpgradePreservesConfiguredState(t *testing.T) {
+	checkConfiguredUpgrade(t, "v0.4.8", 313)
+}
+
+func checkConfiguredUpgrade(t *testing.T, baseline string, expectedFiles int) {
+	t.Helper()
 	ctx := context.Background()
 	container, err := tcpostgres.Run(ctx, selectDockerImage(ctx, postgresImageTag),
 		tcpostgres.WithDatabase("traffic_upgrade_test"), tcpostgres.WithUsername("postgres"),
@@ -34,13 +57,14 @@ func TestServiceTrafficUpgradePreservesConfiguredState(t *testing.T) {
 	names, err := fs.Glob(migrations.FS, "*.sql")
 	require.NoError(t, err)
 	for _, name := range names {
-		if name == "253_service_traffic_peaks.sql" || name == "254_service_traffic_subjects.sql" || name == "255_service_traffic_egress.sql" {
+		if after, ok := migrationIntroducedAfter[name]; ok && semver.Compare(after, baseline) >= 0 {
 			continue
 		}
 		data, readErr := migrations.FS.ReadFile(name)
 		require.NoError(t, readErr)
 		previous[name] = &fstest.MapFile{Data: data}
 	}
+	require.Len(t, previous, expectedFiles, "baseline must match the released migration set")
 	require.NoError(t, applyMigrationsFS(ctx, db, previous))
 	box, err := wgtunnel.NewSecretBox(make([]byte, 32))
 	require.NoError(t, err)
